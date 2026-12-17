@@ -27,7 +27,7 @@ def no_slicing_used (test):
 @test(10)
 def test_count_vowel_starts (test):
     """1. count_vowel_starts werkt correct"""
-    func = get_defined_function("count_vowel_starts", "count_vowels_starts", "count_vowel_start")
+    func = get_defined_function("count_vowel_starts", "count_vowels_starts", "count_vowel_start", "count_vowely_starts")
     assert no_input_output_in_function(func)
     assert func(['ui', 'peer', 'appel', 'kers']) == [2, 2]
     # assert func(['Ei', 'Bes']) == [1, 1]
