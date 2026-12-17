@@ -74,7 +74,7 @@ def no_items_values_or_sets_in_playlists_per_artist (test):
 @test(10)
 def test_cheapest_shops (test):
     """2. cheapest_shops werkt correct"""
-    func = get_defined_function("cheapest_shops", "cheapest_shop")
+    func = get_defined_function("cheapest_shops", "cheapest_shop", "cheapest_stores")
     assert no_input_output_in_function(func)
     offers = [('bakker', 'brood', 3.0), ('markt', 'kaas', 2.0), ('super', 'brood', 2.5), ('kiosk', 'brood', 2.5)]
     assert func(offers, 'brood') == ['super', 'kiosk']
