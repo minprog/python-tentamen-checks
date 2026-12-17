@@ -93,7 +93,7 @@ def test_select_alternating (test):
 @test(10)
 def test_extract_quoted (test):
     """5. extract_quoted werkt correct"""
-    func = get_defined_function("extract_quoted", "extract_quotes", "extract_quote")
+    func = get_defined_function("extract_quoted", "extract_quotes", "extract_quote", "extracted_quoted")
     assert no_input_output_in_function(func)
     assert func("Ze zei 'hoi' en toen 'doei'.") == ['hoi', 'doei']
     # assert func("'' is leeg") == ['']
