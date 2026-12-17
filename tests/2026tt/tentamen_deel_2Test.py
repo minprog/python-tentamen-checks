@@ -5,6 +5,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import ast
 import contextlib
+import inspect
 import io
 
 from checkpy import *
@@ -181,18 +182,36 @@ BUS_TRIPS = [
     ([(10, 0)], 0, 0),
 ]
 
+def make_bus(capacity):
+    """Makes a Bus, also when __init__ asks for the passengers (which start at 0)."""
+    Bus = get_class("Bus")
+    try:
+        # checkpy wraps the class in a Function, which hides the signature
+        cls = getattr(Bus, "_function", Bus)
+        params = list(inspect.signature(cls).parameters.values())
+    except (TypeError, ValueError):
+        return Bus(capacity)
+    required = [p for p in params
+                if p.default is p.empty
+                and p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)]
+    if len(required) == 2:
+        # passengers may come first, if only the second name looks like capacity
+        if "cap" not in required[0].name and "cap" in required[1].name:
+            return Bus(0, capacity)
+        return Bus(capacity, 0)
+    return Bus(capacity)
+
 @test(10)
 def test_bus_str (test):
     """5. Bus: __str__ werkt correct"""
-    Bus = get_class("Bus")
-    check("Bus(10), str()", str(Bus(10)), '0/10 passagiers')
-    check("Bus(25), str()", str(Bus(25)), '0/25 passagiers')
+    check("Bus(10), str()", str(make_bus(10)), '0/10 passagiers')
+    check("Bus(25), str()", str(make_bus(25)), '0/25 passagiers')
 
 @test(10)
 def test_bus_drive (test):
     """5. Bus: drive geeft het aantal achtergebleven mensen"""
     # runs several trips with the same bus, so the passengers stay in the bus
-    bus = get_class("Bus")(10)
+    bus = make_bus(10)
     before = 0
     for stops, left_behind, passengers in BUS_TRIPS:
         call = f"drive({stops}) met {before} passagiers in Bus(10)"
@@ -203,7 +222,7 @@ def test_bus_drive (test):
 def test_bus_passengers (test):
     """5. Bus: drive past het aantal passagiers aan"""
     # shows the passengers through __str__, because attributes are not read
-    bus = get_class("Bus")(10)
+    bus = make_bus(10)
     before = 0
     for stops, left_behind, passengers in BUS_TRIPS:
         bus.drive(stops)
