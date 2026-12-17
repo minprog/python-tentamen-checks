@@ -86,79 +86,130 @@ def test_cheapest_shops (test):
     assert func([], 'brood') == []
 
 # ---- classes ----
+# These tests only call methods and never read attributes, because students
+# may name the attributes differently, for example with an underscore.
+# Each method has its own test, so that one wrong method does not hide the
+# result of the others.
 
-@test(10)
-def test_agenda (test):
-    """3. Agenda werkt correct"""
+AGENDA_ADDED = "add('maandag', 'tandarts'), add('vrijdag', 'kapper') en add('maandag', 'zwemmen')"
+
+def filled_agenda():
+    """Creates an Agenda with three appointments on two days."""
     agenda = get_class("Agenda")()
-    check("Agenda()", agenda.appointments, {})
     agenda.add('maandag', 'tandarts')
     agenda.add('vrijdag', 'kapper')
     agenda.add('maandag', 'zwemmen')
-    added = "add('maandag', 'tandarts'), add('vrijdag', 'kapper') en add('maandag', 'zwemmen')"
-    appointments = {'maandag': ['tandarts', 'zwemmen'], 'vrijdag': ['kapper']}
-    check(added, agenda.appointments, appointments)
-    check(f"{added}, count('maandag')", agenda.count('maandag'), 2)
-    check(f"{added}, count('vrijdag')", agenda.count('vrijdag'), 1)
-    check(f"{added}, count('dinsdag')", agenda.count('dinsdag'), 0)
-    check(f"{added}, print_day('maandag')", printed_lines(agenda.print_day, 'maandag'), ['tandarts', 'zwemmen'])
-    check(f"{added}, print_day('dinsdag')", printed_lines(agenda.print_day, 'dinsdag'), [])
-    check("count() en print_day()", agenda.appointments, appointments)
-    check("add() op een ander object, Agenda()", get_class("Agenda")().appointments, {})
+    return agenda
+
+@test(10)
+def test_agenda_count (test):
+    """3. Agenda: add en count werken correct"""
+    Agenda = get_class("Agenda")
+    check("Agenda(), count('maandag')", Agenda().count('maandag'), 0)
+    agenda = filled_agenda()
+    check(f"{AGENDA_ADDED}, count('maandag')", agenda.count('maandag'), 2)
+    check(f"{AGENDA_ADDED}, count('vrijdag')", agenda.count('vrijdag'), 1)
+    check(f"{AGENDA_ADDED}, count('dinsdag')", agenda.count('dinsdag'), 0)
+    check("add() op een ander object, Agenda() en count('maandag')", Agenda().count('maandag'), 0)
+
+@test(10)
+def test_agenda_print_day (test):
+    """3. Agenda: add en print_day werken correct"""
+    agenda = filled_agenda()
+    check(f"{AGENDA_ADDED}, print_day('maandag')", printed_lines(agenda.print_day, 'maandag'), ['tandarts', 'zwemmen'])
+    check(f"{AGENDA_ADDED}, print_day('vrijdag')", printed_lines(agenda.print_day, 'vrijdag'), ['kapper'])
+
+@test(10)
+def test_agenda_print_missing_day (test):
+    """3. Agenda: print_day print niets voor een dag zonder afspraken"""
+    agenda = get_class("Agenda")()
+    check("Agenda(), print_day('maandag')", printed_lines(agenda.print_day, 'maandag'), [])
+    agenda = filled_agenda()
+    check(f"{AGENDA_ADDED}, print_day('dinsdag')", printed_lines(agenda.print_day, 'dinsdag'), [])
 
 @test(10)
 def test_movie (test):
-    """4a. Movie werkt correct"""
+    """4. Movie: is_long werkt correct"""
     Movie = get_class("Movie")
-    movie = Movie('Jaws', 124)
-    check("Movie('Jaws', 124), title", movie.title, 'Jaws')
-    check("Movie('Jaws', 124), minutes", movie.minutes, 124)
     for minutes, expected in [(124, True), (96, False), (120, False), (121, True)]:
         check(f"Movie('Jaws', {minutes}), is_long()", Movie('Jaws', minutes).is_long(), expected)
 
-@test(10)
-def test_watchlist (test):
-    """4b. Watchlist werkt correct"""
+WATCHLIST_ADDED = "toevoegen van Up (96), Jaws (124), Cars (117) en Heat (124)"
+
+def filled_watchlist():
+    """Creates a Watchlist with four movies and returns it with the movies."""
     Movie = get_class("Movie")
     watchlist = get_class("Watchlist")()
-    check("Watchlist()", watchlist.movies, [])
-    check("Watchlist(), total_minutes()", watchlist.total_minutes(), 0)
-    for title, minutes in [('Up', 96), ('Jaws', 124), ('Cars', 117), ('Heat', 124)]:
-        watchlist.add(Movie(title, minutes))
-    added = "toevoegen van Up (96), Jaws (124), Cars (117) en Heat (124)"
-    titles = ['Up', 'Jaws', 'Cars', 'Heat']
-    check(f"{added}, titels in movies", [m.title for m in watchlist.movies], titles)
-    check(f"{added}, total_minutes()", watchlist.total_minutes(), 461)
-    check(f"{added}, longest().title", watchlist.longest().title, 'Jaws')
-    check("longest(), titels in movies", [m.title for m in watchlist.movies], titles)
+    movies = [Movie('Up', 96), Movie('Jaws', 124), Movie('Cars', 117), Movie('Heat', 124)]
+    for movie in movies:
+        watchlist.add(movie)
+    return watchlist, movies
 
-    watchlist = get_class("Watchlist")()
-    watchlist.add(Movie('Up', 96))
-    check("toevoegen van alleen Up (96), longest().title", watchlist.longest().title, 'Up')
+def describe_movie(movie, movies, titles):
+    """Names the movie by its title in the test, or shows what it is instead."""
+    for known, title in zip(movies, titles):
+        if movie is known:
+            return f"de film {title}"
+    return repr(movie)
 
 @test(10)
-def test_bus (test):
-    """5. Bus werkt correct"""
-    Bus = get_class("Bus")
-    bus = Bus(10)
-    check("Bus(10), capacity", bus.capacity, 10)
-    check("Bus(10), passengers", bus.passengers, 0)
-    check("Bus(10), str()", str(bus), '0/10 passagiers')
+def test_watchlist_total_minutes (test):
+    """4. Watchlist: add en total_minutes werken correct"""
+    check("Watchlist(), total_minutes()", get_class("Watchlist")().total_minutes(), 0)
+    watchlist, movies = filled_watchlist()
+    check(f"{WATCHLIST_ADDED}, total_minutes()", watchlist.total_minutes(), 461)
 
+@test(10)
+def test_watchlist_longest (test):
+    """4. Watchlist: longest geeft het Movie-object van de langste film"""
+    watchlist, movies = filled_watchlist()
+    titles = ['Up', 'Jaws', 'Cars', 'Heat']
+    longest = watchlist.longest()
+    check(f"{WATCHLIST_ADDED}, longest()", describe_movie(longest, movies, titles), "de film Jaws")
+
+    up = get_class("Movie")('Up', 96)
+    watchlist = get_class("Watchlist")()
+    watchlist.add(up)
+    longest = watchlist.longest()
+    check("toevoegen van alleen Up (96), longest()", describe_movie(longest, [up], ['Up']), "de film Up")
+
+BUS_TRIPS = [
+    ([(0, 6), (2, 8), (5, 1)], 2, 6),
+    ([], 0, 6),
+    ([(6, 10)], 0, 10),
+    ([(0, 3), (1, 4)], 6, 10),
+    ([(10, 0)], 0, 0),
+]
+
+@test(10)
+def test_bus_str (test):
+    """5. Bus: __str__ werkt correct"""
+    Bus = get_class("Bus")
+    check("Bus(10), str()", str(Bus(10)), '0/10 passagiers')
+    check("Bus(25), str()", str(Bus(25)), '0/25 passagiers')
+
+@test(10)
+def test_bus_drive (test):
+    """5. Bus: drive geeft het aantal achtergebleven mensen"""
     # runs several trips with the same bus, so the passengers stay in the bus
-    trips = [
-        ([(0, 6), (2, 8), (5, 1)], 2, 6),
-        ([], 0, 6),
-        ([(6, 10)], 0, 10),
-        ([(0, 3), (1, 4)], 6, 10),
-        ([(10, 0)], 0, 0),
-    ]
-    for stops, left_behind, passengers in trips:
-        before = bus.passengers
+    bus = get_class("Bus")(10)
+    before = 0
+    for stops, left_behind, passengers in BUS_TRIPS:
         call = f"drive({stops}) met {before} passagiers in Bus(10)"
         check(f"{call}, resultaat", bus.drive(stops), left_behind)
-        check(f"{call}, passengers", bus.passengers, passengers)
+        before = passengers
+
+@test(10)
+def test_bus_passengers (test):
+    """5. Bus: drive past het aantal passagiers aan"""
+    # shows the passengers through __str__, because attributes are not read
+    bus = get_class("Bus")(10)
+    before = 0
+    for stops, left_behind, passengers in BUS_TRIPS:
+        bus.drive(stops)
+        call = f"drive({stops}) met {before} passagiers in Bus(10)"
         check(f"{call}, str()", str(bus), f'{passengers}/10 passagiers')
+        before = passengers
 
 @test(11)
 def show_overview (test):
