@@ -65,7 +65,12 @@ def check_doctests(test, test_not_returning=True):
     if n_functions == 0:
         return False, "je programma moet functies gebruiken (of type hints ontbreken!)"
 
-    n_items_doctested, n_doctests, n_doctests_passed = doctest_stats(test.fileName)
+    # doctest_stats gives (False, message) when doctest itself fails, for
+    # example because of a doctest without a space after >>>
+    stats = doctest_stats(test.fileName)
+    if stats[0] is False:
+        return False, f"doctest kon niet draaien: {stats[1]}"
+    n_items_doctested, n_doctests, n_doctests_passed = stats
 
     if not test_not_returning:
         n_items_doctested -= n_functions_not_returning

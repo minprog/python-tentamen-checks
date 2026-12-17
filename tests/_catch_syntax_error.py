@@ -1,3 +1,5 @@
+import re
+
 from checkpy import *
 
 from _forbidden_constructs import module_has_syntax_error
@@ -81,6 +83,15 @@ def do_remove_syntax_errors(test):
             current_source: list[str] = f.readlines()
         function_map = map_functions(current_source)
 
+        # a def without a body is reported at the next code line, so use the
+        # line of the def itself, which Python names in the message
+        try:
+            compile("".join(current_source), "<your program>", "exec")
+        except SyntaxError as error:
+            match = re.search(r"after function definition on line (\d+)", str(error.msg))
+            if match:
+                error_line = int(match.group(1))
+
         # correction
         error_line -= 1
 
@@ -93,10 +104,25 @@ def do_remove_syntax_errors(test):
             return
 
         # find function boundaries for error line
+        found = None
         for (name, start, end) in function_map:
             if error_line >= start and error_line <= end:
-                comment_start, comment_end = start, end
-                syntax_errors.append((name, error_line))
+                found = (name, start, end)
+
+        # Python reports some errors after the end of a function, for example
+        # a def without a body at the end of the file; take the nearest
+        # function above the error line in that case
+        if found is None:
+            for (name, start, end) in function_map:
+                if start <= error_line:
+                    found = (name, start, end)
+
+        # stop if there is no function that we can comment out
+        if found is None:
+            return syntax_errors
+
+        name, comment_start, comment_end = found
+        syntax_errors.append((name, error_line))
 
         # rewrite file with function commented out
         with open(filename, 'w') as f:
