@@ -8,6 +8,8 @@ import ast
 from checkpy import *
 from _pyprog_tools import *
 
+# removes code outside functions, such as calls that students used for testing
+from _remove_main import remove_main
 from _catch_syntax_error import remove_syntax_errors
 from _catch_infinite_loops import remove_infinite_loops
 
