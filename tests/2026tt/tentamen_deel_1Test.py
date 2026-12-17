@@ -39,7 +39,7 @@ def test_count_vowel_starts (test):
 @test(10)
 def test_zigzag_case (test):
     """2. zigzag_case werkt correct"""
-    func = get_defined_function("zigzag_case", "zig_zag_case", "zigzagcase")
+    func = get_defined_function("zigzag_case", "zig_zag_case", "zigzagcase", "zizzag_case")
     assert no_input_output_in_function(func)
     assert func('hallo wereld!') == 'HaLlO wErElD!'
     # assert func('ABC') == 'AbC'
