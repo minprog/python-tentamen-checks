@@ -45,6 +45,26 @@ def printed_lines(method, *args):
         method(*args)
     return [line.rstrip() for line in output.getvalue().splitlines()]
 
+def required_params(cls):
+    """Returns the parameters that __init__ needs, or None if it cannot tell."""
+    try:
+        # checkpy wraps the class in a Function, which hides the signature
+        cls = getattr(cls, "_function", cls)
+        params = list(inspect.signature(cls).parameters.values())
+    except (TypeError, ValueError):
+        return None
+    return [p for p in params
+            if p.default is p.empty
+            and p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)]
+
+def make_empty(name, empty):
+    """Makes an empty object, also when __init__ asks for the (empty) container to store."""
+    cls = get_class(name)
+    required = required_params(cls)
+    if required is not None and len(required) == 1:
+        return cls(empty())
+    return cls()
+
 # ---- functions ----
 
 @test(10)
@@ -96,7 +116,7 @@ AGENDA_ADDED = "add('maandag', 'tandarts'), add('vrijdag', 'kapper') en add('maa
 
 def filled_agenda():
     """Creates an Agenda with three appointments on two days."""
-    agenda = get_class("Agenda")()
+    agenda = make_empty("Agenda", dict)
     agenda.add('maandag', 'tandarts')
     agenda.add('vrijdag', 'kapper')
     agenda.add('maandag', 'zwemmen')
@@ -105,13 +125,12 @@ def filled_agenda():
 @test(10)
 def test_agenda_count (test):
     """3. Agenda: add en count werken correct"""
-    Agenda = get_class("Agenda")
-    check("Agenda(), count('maandag')", Agenda().count('maandag'), 0)
+    check("Agenda(), count('maandag')", make_empty("Agenda", dict).count('maandag'), 0)
     agenda = filled_agenda()
     check(f"{AGENDA_ADDED}, count('maandag')", agenda.count('maandag'), 2)
     check(f"{AGENDA_ADDED}, count('vrijdag')", agenda.count('vrijdag'), 1)
     check(f"{AGENDA_ADDED}, count('dinsdag')", agenda.count('dinsdag'), 0)
-    check("add() op een ander object, Agenda() en count('maandag')", Agenda().count('maandag'), 0)
+    check("add() op een ander object, Agenda() en count('maandag')", make_empty("Agenda", dict).count('maandag'), 0)
 
 @test(10)
 def test_agenda_print_day (test):
@@ -123,7 +142,7 @@ def test_agenda_print_day (test):
 @test(10)
 def test_agenda_print_missing_day (test):
     """3. Agenda: print_day print niets voor een dag zonder afspraken"""
-    agenda = get_class("Agenda")()
+    agenda = make_empty("Agenda", dict)
     check("Agenda(), print_day('maandag')", printed_lines(agenda.print_day, 'maandag'), [])
     agenda = filled_agenda()
     check(f"{AGENDA_ADDED}, print_day('dinsdag')", printed_lines(agenda.print_day, 'dinsdag'), [])
@@ -140,7 +159,7 @@ WATCHLIST_ADDED = "toevoegen van Up (96), Jaws (124), Cars (117) en Heat (124)"
 def filled_watchlist():
     """Creates a Watchlist with four movies and returns it with the movies."""
     Movie = get_class("Movie")
-    watchlist = get_class("Watchlist")()
+    watchlist = make_empty("Watchlist", list)
     movies = [Movie('Up', 96), Movie('Jaws', 124), Movie('Cars', 117), Movie('Heat', 124)]
     for movie in movies:
         watchlist.add(movie)
@@ -156,7 +175,7 @@ def describe_movie(movie, movies, titles):
 @test(10)
 def test_watchlist_total_minutes (test):
     """4. Watchlist: add en total_minutes werken correct"""
-    check("Watchlist(), total_minutes()", get_class("Watchlist")().total_minutes(), 0)
+    check("Watchlist(), total_minutes()", make_empty("Watchlist", list).total_minutes(), 0)
     watchlist, movies = filled_watchlist()
     check(f"{WATCHLIST_ADDED}, total_minutes()", watchlist.total_minutes(), 461)
 
@@ -169,7 +188,7 @@ def test_watchlist_longest (test):
     check(f"{WATCHLIST_ADDED}, longest()", describe_movie(longest, movies, titles), "de film Jaws")
 
     up = get_class("Movie")('Up', 96)
-    watchlist = get_class("Watchlist")()
+    watchlist = make_empty("Watchlist", list)
     watchlist.add(up)
     longest = watchlist.longest()
     check("toevoegen van alleen Up (96), longest()", describe_movie(longest, [up], ['Up']), "de film Up")
@@ -185,16 +204,8 @@ BUS_TRIPS = [
 def make_bus(capacity):
     """Makes a Bus, also when __init__ asks for the passengers (which start at 0)."""
     Bus = get_class("Bus")
-    try:
-        # checkpy wraps the class in a Function, which hides the signature
-        cls = getattr(Bus, "_function", Bus)
-        params = list(inspect.signature(cls).parameters.values())
-    except (TypeError, ValueError):
-        return Bus(capacity)
-    required = [p for p in params
-                if p.default is p.empty
-                and p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)]
-    if len(required) == 2:
+    required = required_params(Bus)
+    if required is not None and len(required) == 2:
         # passengers may come first, if only the second name looks like capacity
         if "cap" not in required[0].name and "cap" in required[1].name:
             return Bus(0, capacity)
