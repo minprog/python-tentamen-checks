@@ -70,7 +70,7 @@ def make_empty(name, empty):
 @test(10)
 def test_playlists_per_artist (test):
     """1. playlists_per_artist werkt correct"""
-    func = get_defined_function("playlists_per_artist", "playlist_per_artist", "playlists_per_artists")
+    func = get_defined_function("playlists_per_artist", "playlist_per_artist", "playlists_per_artists", "playlist_by_artist", "playlists_by_artist")
     assert no_input_output_in_function(func)
     assert func({'feest': ['ABBA', 'Adele'], 'rustig': ['Adele']}) == {'ABBA': ['feest'], 'Adele': ['feest', 'rustig']}
     assert func({'a': ['Bo'], 'b': ['Cas', 'Bo']}) == {'Bo': ['a', 'b'], 'Cas': ['b']}
@@ -82,7 +82,7 @@ def test_playlists_per_artist (test):
 @test(10)
 def no_items_values_or_sets_in_playlists_per_artist (test):
     """1. playlists_per_artist gebruikt geen .items(), .values() of sets"""
-    name = fname("playlists_per_artist", "playlist_per_artist", "playlists_per_artists")
+    name = fname("playlists_per_artist", "playlist_per_artist", "playlists_per_artists", "playlist_by_artist", "playlists_by_artist")
     for function in ast.walk(ast.parse(static.getSource())):
         if not isinstance(function, ast.FunctionDef) or function.name != name:
             continue
